@@ -60,12 +60,10 @@ enum ProtectionOverrideManager {
         return raw
     }
 
-    static func detectedClients() -> [DetectedClient] {
+    /// Apps currently using System & App Protection Override (ID -> display name).
+    static func activeClients() -> [String: String] {
         CFPreferencesAppSynchronize(universalAccessDomain)
-
         var clientsByID: [String: String] = [:]
-
-        // 1. Parse DisplayInUseState from com.apple.universalaccess for all active/recent apps
         if let stateData = CFPreferencesCopyValue(
             "DisplayInUseState" as CFString,
             universalAccessDomain,
@@ -80,10 +78,14 @@ enum ProtectionOverrideManager {
                     continue
                 }
                 let clientID = normalizeIdentityKey(identityKey)
-                let displayName = (clientDict["displayName"] as? String) ?? clientID
-                clientsByID[clientID] = displayName
+                clientsByID[clientID] = (clientDict["displayName"] as? String) ?? clientID
             }
         }
+        return clientsByID
+    }
+
+    static func detectedClients() -> [DetectedClient] {
+        var clientsByID = activeClients()
 
         // 2. Include any already-hidden clients from APIUsageLiveActivityHiddenClients
         for hiddenID in hiddenClientsList() where clientsByID[hiddenID] == nil {

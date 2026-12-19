@@ -8,11 +8,12 @@ A tiny, native macOS 27.3+ utility to hide the persistent **System & App Protect
 
 Website: https://tapariapurv.github.io/disbar/
 
-## What's new in 1.2
+## What's new
 
 - **Blocklist or Allowlist mode.** Blocklist: everything shows except what you hide. Allowlist: only what you mark Show stays.
 - **Per-item Show / Hide** for every menu bar app and system item, plus **Add App…** for apps that aren't running.
 - **AirDrop and other system alerts stay visible.** AirDrop requests, Now Playing, timers and AirPlay come from system services that earlier versions didn't recognise, so they were hidden. They now show unless you hide them.
+- **Show the icon when a new app takes control.** Approve the apps you trust; if any other app starts using System & App Protection Override, the icon comes back so you notice.
 - **Warning for apps outside `/Applications`.** macOS only honours the keep list for apps in `/Applications`; apps in `~/Applications` are hidden regardless. Disbar flags these so you know to move them.
 
 

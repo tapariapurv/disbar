@@ -25,6 +25,36 @@ enum MenuBarRules {
     private static let defaultPolicyKey = "menuBarDefaultPolicy"
     private static let shownKey = "menuBarShownBundleIDs"
     private static let hiddenKey = "menuBarHiddenBundleIDs"
+    private static let alertKey = "alertOnUnapprovedControllers"
+    private static let approvedKey = "approvedControllerIDs"
+
+    /// When on, the Protection Override icon comes back while an app you haven't approved is using it.
+    static var alertOnUnapproved: Bool {
+        get { UserDefaults.standard.bool(forKey: alertKey) }
+        set {
+            UserDefaults.standard.set(newValue, forKey: alertKey)
+            if newValue && UserDefaults.standard.object(forKey: approvedKey) == nil {
+                approved = Set(ProtectionOverrideManager.activeClients().keys) // first time: trust what's there now
+            }
+        }
+    }
+
+    static var approved: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: approvedKey) ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: approvedKey) }
+    }
+
+    /// Apps using Protection Override right now that aren't approved (ID -> name).
+    static func unapprovedControllers() -> [String: String] {
+        let selfID = Bundle.main.bundleIdentifier
+        return ProtectionOverrideManager.activeClients().filter { $0.key != selfID && !approved.contains($0.key) }
+    }
+
+    /// The policy actually applied, including the unapproved-app override.
+    static func effectivePolicy(for id: String) -> Policy {
+        if id == protectionOverrideID, alertOnUnapproved, !unapprovedControllers().isEmpty { return .show }
+        return policy(for: id)
+    }
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [

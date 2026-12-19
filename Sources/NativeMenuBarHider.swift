@@ -50,6 +50,7 @@ final class NativeMenuBarHider {
         lastError = nil
         installWorkspaceObservers()
         installClockClickMonitor()
+        updateControllerPoll()
         applyRestriction(force: true)
     }
 
@@ -61,6 +62,8 @@ final class NativeMenuBarHider {
 
         removeClockClickMonitor()
         removeWorkspaceObservers()
+        controllerPoll?.invalidate()
+        controllerPoll = nil
 
         if let assertion = activeAssertion {
             DisbarNativeVisibilityInvalidate(assertion)
@@ -72,7 +75,7 @@ final class NativeMenuBarHider {
     // MARK: - Native MenuBarClientCore Restriction
 
     private func allowedBundleIdentifiers() -> [String] {
-        var ids = Set(MenuBarRules.knownIdentifiers().filter { MenuBarRules.policy(for: $0) == .show })
+        var ids = Set(MenuBarRules.knownIdentifiers().filter { MenuBarRules.effectivePolicy(for: $0) == .show })
         if let selfID = Bundle.main.bundleIdentifier {
             ids.insert(selfID)
         }
@@ -81,7 +84,20 @@ final class NativeMenuBarHider {
 
     /// Re-applies the restriction after the show/hide rules change.
     func rulesDidChange() {
+        updateControllerPoll()
         applyRestriction(force: true)
+    }
+
+    // ponytail: 2 s poll of a prefs read; switch to a distributed notification if one turns up.
+    private var controllerPoll: Timer?
+
+    private func updateControllerPoll() {
+        controllerPoll?.invalidate()
+        controllerPoll = nil
+        guard isEnabled, MenuBarRules.alertOnUnapproved else { return }
+        controllerPoll = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.applyRestriction(force: false) }
+        }
     }
 
     private func applyRestriction(force: Bool = false) {

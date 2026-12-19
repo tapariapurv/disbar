@@ -112,6 +112,8 @@ struct ContentView: View {
     @State private var menuItems: [MenuBarRules.Item] = []
     @State private var defaultPolicy = MenuBarRules.defaultPolicy
     @State private var rulesVersion = 0
+    @State private var alertOnUnapproved = MenuBarRules.alertOnUnapproved
+    @State private var controllers: [(id: String, name: String)] = []
 
     private let trustPollTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -218,6 +220,44 @@ struct ContentView: View {
                                 requestAccessibility()
                             }
                             .controlSize(.small)
+                        }
+                    }
+
+                    Toggle(isOn: Binding(
+                        get: { alertOnUnapproved },
+                        set: { val in
+                            alertOnUnapproved = val
+                            MenuBarRules.alertOnUnapproved = val
+                            rulesChanged()
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show Icon When a New App Takes Control")
+                            Text("Keeps the icon hidden for apps you've approved, and brings it back if any other app starts using Protection Override.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .controlSize(.small)
+
+                    if alertOnUnapproved {
+                        ForEach(controllers, id: \.id) { c in
+                            let ok = MenuBarRules.approved.contains(c.id)
+                            HStack {
+                                Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                    .foregroundStyle(ok ? .green : .orange)
+                                Text(c.name).help(c.id)
+                                Spacer()
+                                Button(ok ? "Revoke" : "Approve") {
+                                    var a = MenuBarRules.approved
+                                    if ok { a.remove(c.id) } else { a.insert(c.id) }
+                                    MenuBarRules.approved = a
+                                    rulesChanged()
+                                }
+                                .controlSize(.small)
+                            }
+                            .font(.caption)
+                            .padding(.leading, 20)
                         }
                     }
 
@@ -330,6 +370,11 @@ struct ContentView: View {
         hiderError = NativeMenuBarHider.shared.statusError
         menuItems = MenuBarRules.items()
         defaultPolicy = MenuBarRules.defaultPolicy
+        alertOnUnapproved = MenuBarRules.alertOnUnapproved
+        controllers = ProtectionOverrideManager.activeClients()
+            .filter { $0.key != Bundle.main.bundleIdentifier }
+            .map { (id: $0.key, name: $0.value) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     @ViewBuilder
@@ -373,6 +418,7 @@ struct ContentView: View {
     }
 
     private func rulesChanged() {
+        refreshState()
         rulesVersion += 1
         NativeMenuBarHider.shared.rulesDidChange()
     }
