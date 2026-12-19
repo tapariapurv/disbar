@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum LoginItemManager {
     private static let label = "com.stuible.Disbar"
@@ -93,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 @main
 struct DisbarMain {
     static func main() {
+        MenuBarRules.registerDefaults()
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -107,6 +109,9 @@ struct ContentView: View {
     @State private var startAtLogin = LoginItemManager.isEnabled
     @State private var axTrusted = AXIsProcessTrusted()
     @State private var hiderError: String?
+    @State private var menuItems: [MenuBarRules.Item] = []
+    @State private var defaultPolicy = MenuBarRules.defaultPolicy
+    @State private var rulesVersion = 0
 
     private let trustPollTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
@@ -228,6 +233,60 @@ struct ContentView: View {
                 .padding(4)
             }
 
+            // Option 3: choose which menu bar items stay visible
+            GroupBox {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Menu Bar Items")
+                                .font(.body.weight(.medium))
+                            Text(defaultPolicy == .show
+                                 ? "Blocklist: everything shows except what you hide."
+                                 : "Allowlist: only what you show stays visible.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Picker("", selection: Binding(
+                            get: { defaultPolicy },
+                            set: { newValue in
+                                defaultPolicy = newValue
+                                MenuBarRules.defaultPolicy = newValue
+                                rulesChanged()
+                            }
+                        )) {
+                            Text("Blocklist").tag(MenuBarRules.Policy.show)
+                            Text("Allowlist").tag(MenuBarRules.Policy.hide)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(menuItems) { item in
+                                menuItemRow(item)
+                                if item.id != menuItems.last?.id { Divider() }
+                            }
+                        }
+                    }
+                    .frame(height: 230)
+                    .background(.background.opacity(0.4), in: RoundedRectangle(cornerRadius: 6))
+                    .id(rulesVersion)
+
+                    HStack {
+                        Text("System alerts like AirDrop stay visible unless you hide them.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Add App…") { addApp() }
+                            .controlSize(.small)
+                    }
+                }
+                .padding(4)
+            }
+
             HStack {
                 Text(hideIconEnabled
                      ? "Closing this window keeps Disbar active invisibly (re-open app anytime to change settings)."
@@ -245,9 +304,12 @@ struct ContentView: View {
             }
         }
         .padding(18)
-        .frame(width: 470)
+        .frame(width: 500)
         .onAppear {
             refreshState()
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in
+            menuItems = MenuBarRules.items()
         }
         .onReceive(trustPollTimer) { _ in
             let nowTrusted = AXIsProcessTrusted()
@@ -266,6 +328,69 @@ struct ContentView: View {
         hideIconEnabled = NativeMenuBarHider.shared.isEnabled
         startAtLogin = LoginItemManager.isEnabled
         hiderError = NativeMenuBarHider.shared.statusError
+        menuItems = MenuBarRules.items()
+        defaultPolicy = MenuBarRules.defaultPolicy
+    }
+
+    @ViewBuilder
+    private func menuItemRow(_ item: MenuBarRules.Item) -> some View {
+        HStack(spacing: 8) {
+            Group {
+                if let icon = item.icon {
+                    Image(nsImage: icon).resizable()
+                } else {
+                    Image(systemName: item.isSystem ? "apple.logo" : "app").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 18, height: 18)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.name).lineLimit(1)
+                if item.outsideApplications && MenuBarRules.policy(for: item.id) == .show {
+                    Text("Not in /Applications, so macOS hides it anyway. Move it to /Applications.")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .help(item.id)
+
+            Spacer()
+
+            Picker("", selection: Binding(
+                get: { MenuBarRules.policy(for: item.id) },
+                set: { MenuBarRules.setPolicy($0, for: item.id); rulesChanged() }
+            )) {
+                Text("Show").tag(MenuBarRules.Policy.show)
+                Text("Hide").tag(MenuBarRules.Policy.hide)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+    }
+
+    private func rulesChanged() {
+        rulesVersion += 1
+        NativeMenuBarHider.shared.rulesDidChange()
+    }
+
+    private func addApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        let policy: MenuBarRules.Policy = defaultPolicy == .show ? .hide : .show
+        for url in panel.urls {
+            if let id = MenuBarRules.bundleID(ofAppAt: url) {
+                MenuBarRules.setPolicy(policy, for: id)
+            }
+        }
+        menuItems = MenuBarRules.items()
+        rulesChanged()
     }
 
     private func toggleAllLiveActivities(_ hidden: Bool) {

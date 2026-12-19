@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disbar: choose what stays in your Mac menu bar</title>
+<meta name="description" content="Hide the macOS 27.3 Protection Override icon and pick exactly which menu bar items stay, with an allowlist or blocklist.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --fg:#1d1d1f; --muted:#6e6e73; --bg:#fbfbfd; --card:#fff; --line:#e5e5ea; --accent:#2a5bd7; }
+  @media (prefers-color-scheme: dark) { :root { --fg:#f5f5f7; --muted:#a1a1a6; --bg:#0b0b0d; --card:#161618; --line:#2c2c2e; --accent:#6d93ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 760px; margin: 0 auto; padding: 72px 24px 96px; }
+  header { text-align:center; }
+  header img { width:112px; height:112px; }
+  h1 { font-size: 44px; letter-spacing:-0.02em; margin: 16px 0 8px; }
+  .lede { font-size: 21px; color:var(--muted); margin: 0 auto 32px; max-width: 560px; }
+  .btn { display:inline-block; padding: 12px 22px; border-radius: 980px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; transition: transform .15s ease-out, opacity .15s ease-out; }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background:transparent; color:var(--accent); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:16px; margin: 56px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:17px; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  h2 { font-size: 26px; letter-spacing:-0.01em; margin-top: 48px; }
+  ol { padding-left: 20px; } li { margin: 6px 0; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--line); padding: 1px 5px; border-radius: 5px; }
+  footer { margin-top: 64px; color:var(--muted); font-size:14px; text-align:center; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="Disbar icon">
+    <h1>Disbar</h1>
+    <p class="lede">Hide the macOS 27.3 Protection Override icon, and decide exactly which menu bar items stay.</p>
+    <a class="btn" href="https://github.com/tapariapurv/disbar/releases/latest">Download for macOS 27.3+</a>
+    <a class="btn ghost" href="https://github.com/tapariapurv/disbar">View on GitHub</a>
+  </header>
+
+  <section class="grid">
+    <div class="card"><h3>Blocklist or Allowlist</h3><p>Show everything except what you hide, or show only what you pick.</p></div>
+    <div class="card"><h3>Per-item control</h3><p>Show or hide each menu bar app and system item, even ones not running yet.</p></div>
+    <div class="card"><h3>AirDrop stays visible</h3><p>System alerts like AirDrop, Now Playing and timers are never hidden by accident.</p></div>
+    <div class="card"><h3>Invisible and native</h3><p>No Dock icon, no menu bar icon, no overlays, no SIP changes, zero idle CPU.</p></div>
+  </section>
+
+  <h2>Install</h2>
+  <ol>
+    <li>Download and unzip, then drag <code>Disbar.app</code> into <code>/Applications</code>.</li>
+    <li>Open it and turn on <strong>Hide Fallback Menu Bar Icon</strong>.</li>
+    <li>Under <strong>Menu Bar Items</strong>, pick Blocklist or Allowlist and set each item to Show or Hide.</li>
+    <li>Close the window. Disbar keeps working in the background.</li>
+  </ol>
+  <p>Tip: macOS only keeps menu bar apps that live in <code>/Applications</code>. If an app you marked Show still disappears, move it there.</p>
+
+  <footer>MIT licensed. Fork of <a href="https://github.com/stuible/disbar">stuible/disbar</a>.</footer>
+</main>
+</body>
+</html>

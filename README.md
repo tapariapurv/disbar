@@ -4,12 +4,21 @@
 
 # Disbar
 
-A tiny, native macOS 27.3+ utility to hide the persistent **System & App Protection Override** Live Activity and fallback menu bar icon, without disabling SIP or leaving an icon in your Dock or menu bar.
+A tiny, native macOS 27.3+ utility to hide the persistent **System & App Protection Override** Live Activity and fallback menu bar icon, without disabling SIP or leaving an icon in your Dock or menu bar. This fork adds an **allowlist / blocklist** so you choose exactly which menu bar items stay.
+
+Website: https://tapariapurv.github.io/disbar/
+
+## What's new in 1.2
+
+- **Blocklist or Allowlist mode.** Blocklist: everything shows except what you hide. Allowlist: only what you mark Show stays.
+- **Per-item Show / Hide** for every menu bar app and system item, plus **Add App…** for apps that aren't running.
+- **AirDrop and other system alerts stay visible.** AirDrop requests, Now Playing, timers and AirPlay come from system services that earlier versions didn't recognise, so they were hidden. They now show unless you hide them.
+- **Warning for apps outside `/Applications`.** macOS only honours the keep list for apps in `/Applications`; apps in `~/Applications` are hidden regardless. Disbar flags these so you know to move them.
 
 
 ## Download & Install
 
-**[Download the latest release (`Disbar.app`)](https://github.com/stuible/disbar/releases/latest)** (macOS 27.3+, Apple Silicon).
+**[Download the latest release (`Disbar.app`)](https://github.com/tapariapurv/disbar/releases/latest)** (macOS 27.3+, Apple Silicon).
 
 1. **Unzip & install:** Unzip the download and drag `Disbar.app` into your **`/Applications`** folder.
    - *Important:* macOS 27 requires the app to live in `/Applications` so it can match app bundle IDs reliably.
@@ -48,7 +57,7 @@ In macOS 27.3, apps granted **System & App Protection Override** (formerly *Acce
 
 ### Build & Run Locally
 ```bash
-git clone https://github.com/stuible/disbar.git
+git clone https://github.com/tapariapurv/disbar.git
 cd disbar
 chmod +x build.sh
 ./build.sh
@@ -80,6 +89,8 @@ spctl --assess --type execute --verbose=4 build/Disbar.app
 ---
 
 ## Credits
+
+- Original app by [stuible/disbar](https://github.com/stuible/disbar) (MIT). This fork adds the allowlist / blocklist and the AirDrop fix.
 
 - Native macOS 27 `MenuBarClientCore` visibility & clock-click passthrough technique inspired by [Hidden Bar (`consolelabs/hidden`)](https://github.com/consolelabs/hidden).
 

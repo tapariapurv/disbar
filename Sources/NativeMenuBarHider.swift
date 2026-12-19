@@ -7,7 +7,6 @@ final class NativeMenuBarHider {
     static let shared = NativeMenuBarHider()
 
     private static let enabledKey = "coverMenuBarIconEnabled"
-    private static let excludedBundleID = "com.apple.accessibility.AXVisualSupportAgent"
     private static let systemItemsToKeep: [NSNumber] = (0..<64).map { NSNumber(value: $0) }
 
     private var activeAssertion: AnyObject?
@@ -73,16 +72,16 @@ final class NativeMenuBarHider {
     // MARK: - Native MenuBarClientCore Restriction
 
     private func allowedBundleIdentifiers() -> [String] {
-        var ids = Set<String>()
-        for app in NSWorkspace.shared.runningApplications {
-            if let bid = app.bundleIdentifier, bid != Self.excludedBundleID {
-                ids.insert(bid)
-            }
-        }
+        var ids = Set(MenuBarRules.knownIdentifiers().filter { MenuBarRules.policy(for: $0) == .show })
         if let selfID = Bundle.main.bundleIdentifier {
             ids.insert(selfID)
         }
         return ids.sorted()
+    }
+
+    /// Re-applies the restriction after the show/hide rules change.
+    func rulesDidChange() {
+        applyRestriction(force: true)
     }
 
     private func applyRestriction(force: Bool = false) {
