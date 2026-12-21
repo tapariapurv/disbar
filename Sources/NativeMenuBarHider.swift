@@ -73,6 +73,7 @@ final class NativeMenuBarHider {
             activeAssertion = nil
         }
         currentBundles = []
+        FallbackIcon.setBlocked(false)
     }
 
     // MARK: - Native MenuBarClientCore Restriction
@@ -107,12 +108,15 @@ final class NativeMenuBarHider {
     private func applyRestriction(force: Bool = false) {
         guard isEnabled, !isTemporarilyLifted else { return }
 
+        FallbackIcon.setBlocked(MenuBarRules.effectivePolicy(for: MenuBarRules.protectionOverrideID) == .hide)
+
         // The restriction removes every Live Activity, so it can't be held while one should be visible.
         let clockIsLive = MenuBarRules.policy(for: "com.apple.mobiletimerd") == .show && MenuBarRules.clockActivityIsLive
         if clockIsLive || activities.hasVisibleActivity {
             generation += 1 // discard any activation still in flight
             DisbarNativeVisibilityInvalidate(activeAssertion)
             activeAssertion = nil
+            FallbackIcon.removeIfVisible()
             return
         }
 

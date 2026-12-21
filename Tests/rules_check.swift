@@ -1,5 +1,5 @@
-// Self-check for the unapproved-app and clock activity rules. Run:
-// cp Tests/rules_check.swift /tmp/main.swift && swiftc -o /tmp/rules Sources/MenuBarRules.swift Sources/ProtectionOverrideManager.swift /tmp/main.swift && /tmp/rules
+// Self-check for the unapproved-app, clock activity and menu bar list rules. Run:
+// cp Tests/rules_check.swift /tmp/main.swift && clang -fobjc-arc -c Sources/MenuBarVisibilityShim.m -o /tmp/shim.o && swiftc -o /tmp/rules -import-objc-header Sources/MenuBarVisibilityShim.h /tmp/shim.o Sources/{MenuBarRules,ProtectionOverrideManager,FallbackIcon,NativeMenuBarHider}.swift /tmp/main.swift && /tmp/rules
 import AppKit
 let d = UserDefaults.standard
 d.removeObject(forKey: "approvedControllerIDs"); d.removeObject(forKey: "alertOnUnapprovedControllers")
@@ -45,3 +45,13 @@ start("B", "com.apple.Sharing.AirDropUI")
 assert(!m.hasVisibleActivity, "ended stays ended")
 print("ok: live activity rule")
 }
+
+let clockKey: [String: Any] = ["bundle": ["_0": "clock"]]
+let list: [Any] = [clockKey, ["isAllowed": true, "other": 1] as [String: Any]]
+let blocked = FallbackIcon.entries(list, setting: po, allowed: false)!
+assert(blocked.count == 4 && (blocked[1] as! NSDictionary) == (list[1] as! NSDictionary), "other entries untouched")
+assert((blocked[3] as! [String: Any])["isAllowed"] as? Bool == false)
+let again = FallbackIcon.entries(blocked, setting: po, allowed: true)!
+assert(again.count == 4 && (again[3] as! [String: Any])["isAllowed"] as? Bool == true, "updates in place")
+assert(FallbackIcon.entries([clockKey], setting: po, allowed: false) == nil, "unknown format is left alone")
+print("ok: menu bar list rule")

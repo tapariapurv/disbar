@@ -12,7 +12,7 @@ Website: https://tapariapurv.github.io/disbar/
 
 - **Blocklist or Allowlist mode.** Blocklist: everything shows except what you hide. Allowlist: only what you mark Show stays.
 - **Per-item Show / Hide** for every menu bar app and system item, plus **Add App…** for apps that aren't running.
-- **AirDrop and other system alerts stay visible.** AirDrop requests, Now Playing, timers and AirPlay come from system services that earlier versions didn't recognise, so they were hidden. They now show unless you hide them. macOS removes every Live Activity whenever anything is hidden, so while one you haven't hidden is showing, Disbar pauses hiding and the Protection Override icon returns.
+- **AirDrop and other system alerts stay visible.** AirDrop requests, Now Playing, timers and AirPlay come from system services that earlier versions didn't recognise, so they were hidden. They now show unless you hide them. macOS removes every Live Activity whenever anything is hidden, so while one you haven't hidden is showing, Disbar pauses that and keeps only the Protection Override icon hidden, through Control Center's own menu bar list. Click **Allow Access...** in Disbar once for this; other items you've hidden return until the activity ends.
 - **Show the icon when a new app takes control.** Approve the apps you trust; if any other app starts using System & App Protection Override, the icon comes back so you notice.
 - **Warning for apps outside `/Applications`.** macOS only honours the keep list for apps in `/Applications`; apps in `~/Applications` are hidden regardless. Disbar flags these so you know to move them.
 
@@ -29,7 +29,7 @@ Website: https://tapariapurv.github.io/disbar/
    - **Hide Fallback Menu Bar Icon:** Natively hides the persistent Protection Override menu bar icon across all displays and reflows your menu bar cleanly.
    - *(Optional)* Turn on **Start Invisibly at Login** so Disbar starts automatically after rebooting.
 4. **Optional Permission (System & App Protection Override):**
-   - Disbar does **not** need Screen Recording or administrator privileges, and hiding both the Live Activity and menu bar icon works with **zero permissions**.
+   - Disbar does **not** need Screen Recording or administrator privileges, and hiding both the Live Activity and menu bar icon works with **zero permissions**. Keeping the icon hidden while a Live Activity is showing needs both access to Control Center's preferences folder (**Allow Access...**) and the permission below.
    - However, because macOS 27's native menu bar visibility API temporarily makes macOS ignore clicks on the menu bar clock, we recommend granting Disbar **System & App Protection Override** so clicking the clock still opens Notification Center:
      1. Click **Grant Access...** in Disbar (or open **System Settings → Privacy & Security → System & App Protection Override**).
      2. Toggle **Disbar** on (you can also turn off Disbar's own Live Activity switch if prompted, as Disbar will hide it automatically).

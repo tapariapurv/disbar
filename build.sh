@@ -51,6 +51,7 @@ swiftc \
     "$SHIM_OBJ" \
     "$ROOT_DIR/Sources/ProtectionOverrideManager.swift" \
     "$ROOT_DIR/Sources/MenuBarRules.swift" \
+    "$ROOT_DIR/Sources/FallbackIcon.swift" \
     "$ROOT_DIR/Sources/NativeMenuBarHider.swift" \
     "$ROOT_DIR/Sources/DisbarApp.swift" \
     -o "$MACOS_DIR/$APP_NAME"

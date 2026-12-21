@@ -108,6 +108,7 @@ struct ContentView: View {
     @State private var hideIconEnabled = NativeMenuBarHider.shared.isEnabled
     @State private var startAtLogin = LoginItemManager.isEnabled
     @State private var axTrusted = AXIsProcessTrusted()
+    @State private var listAccess = FallbackIcon.hasAccess
     @State private var hiderError: String?
     @State private var menuItems: [MenuBarRules.Item] = []
     @State private var defaultPolicy = MenuBarRules.defaultPolicy
@@ -206,6 +207,22 @@ struct ContentView: View {
                         Text(hiderError)
                             .font(.caption)
                             .foregroundStyle(.orange)
+                    }
+
+                    if !listAccess {
+                        HStack {
+                            Image(systemName: "info.circle.fill")
+                                .foregroundStyle(.secondary)
+                            Text("Allow access to menu bar settings to keep the icon hidden while Clock, AirDrop or another Live Activity is showing.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Allow Access...") {
+                                FallbackIcon.requestAccess()
+                                refreshState()
+                            }
+                            .controlSize(.small)
+                        }
                     }
 
                     if !axTrusted {
@@ -365,6 +382,7 @@ struct ContentView: View {
     private func refreshState() {
         clients = ProtectionOverrideManager.detectedClients()
         axTrusted = AXIsProcessTrusted()
+        listAccess = FallbackIcon.hasAccess
         hideIconEnabled = NativeMenuBarHider.shared.isEnabled
         startAtLogin = LoginItemManager.isEnabled
         hiderError = NativeMenuBarHider.shared.statusError
