@@ -103,6 +103,30 @@ enum MenuBarRules {
                                 kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]) ?? []
     }
 
+    /// True while Clock has a running, paused or finished-but-undismissed timer, or an active stopwatch. macOS drops Clock's Live Activity
+    /// under any restriction, whatever the allowlist says, so the restriction has to be lifted for it.
+    static var clockActivityIsLive: Bool {
+        let domain = "com.apple.mobiletimerd" as CFString
+        CFPreferencesAppSynchronize(domain)
+        return ["MTTimers", "MTStopwatches"].contains {
+            hasActiveEntry($0, in: CFPreferencesCopyAppValue($0 as CFString, domain))
+        }
+    }
+
+    /// `stored` is mobiletimerd's {"MTTimers": [{"$MTTimer": {"MTTimerState": n}}]}, or the MTStopwatches equivalent.
+    /// Timers are stopped at 1, paused at 2, running at 3; stopwatches are stopped at 0, paused at 1, running at 2.
+    static func hasActiveEntry(_ list: String, in stored: Any?) -> Bool {
+        let (kind, stopped) = list == "MTTimers" ? ("MTTimer", 1) : ("MTStopwatch", 0)
+        let entries = (stored as? [String: Any])?[list] as? [[String: Any]] ?? []
+        return entries.contains {
+            guard let entry = $0["$\(kind)"] as? [String: Any] else { return false }
+            if entry["\(kind)State"] as? Int ?? 0 > stopped { return true }
+            // A finished timer is saved as stopped but keeps its 0:00 pill until dismissed.
+            guard let fired = entry["\(kind)FiredDate"] as? Date else { return false }
+            return (entry["\(kind)DismissedDate"] as? Date ?? .distantPast) < fired
+        }
+    }
+
     // MARK: - Rows for the settings window
 
     struct Item: Identifiable, Hashable {
@@ -159,5 +183,62 @@ enum MenuBarRules {
         AXUIElementSetMessagingTimeout(el, 0.1)
         var bar: CFTypeRef?
         return AXUIElementCopyAttributeValue(el, "AXExtrasMenuBar" as CFString, &bar) == .success
+    }
+}
+
+/// Tracks the Live Activities macOS is showing, from any app. There is no public API for this, so it reads
+/// liveactivitiesd's start/end log lines (needs an admin account; otherwise only the Clock check applies).
+// ponytail: looks back 6 h at launch and doesn't restart `log` if it dies; extend if long-lived pills get missed.
+@MainActor
+final class LiveActivityMonitor {
+    private var owners: [String: Set<String>] = [:]
+    private var ended: Set<String> = []
+    private var processes: [Process] = []
+
+    /// True while an activity the user hasn't hidden is live.
+    var hasVisibleActivity: Bool {
+        owners.contains { id, apps in
+            !ended.contains(id) && apps.isDisjoint(with: MenuBarRules.hidden)
+                && apps.contains { MenuBarRules.policy(for: $0) == .show }
+        }
+    }
+
+    func start(onChange: @escaping @MainActor () -> Void) {
+        guard processes.isEmpty else { return }
+        let predicate = #"process == "liveactivitiesd" AND category == "activityManager" AND (eventMessage BEGINSWITH "Starting activity" OR eventMessage BEGINSWITH "Ending activity" OR eventMessage BEGINSWITH "Stopping activity")"#
+        for mode in [["stream"], ["show", "--last", "6h"]] {
+            let process = Process(), pipe = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
+            process.arguments = mode + ["--style", "compact", "--predicate", predicate]
+            process.standardOutput = pipe
+            process.standardError = FileHandle.nullDevice
+            guard (try? process.run()) != nil else { continue }
+            processes.append(process)
+            Task { @MainActor [weak self] in
+                do {
+                    for try await line in pipe.fileHandleForReading.bytes.lines where self?.consume(line) == true { onChange() }
+                } catch {}
+            }
+        }
+    }
+
+    func stop() {
+        processes.forEach { $0.terminate() }
+        processes = []
+        owners = [:]
+        ended = []
+    }
+
+    /// Order doesn't matter: IDs are unique, so an ended one stays ended.
+    @discardableResult
+    func consume(_ line: String) -> Bool {
+        if let m = line.firstMatch(of: #/Starting activity: id: ([^;\s]+);/#) {
+            owners[String(m.1)] = Set(line.matches(of: #/process\(([^)]+)\)/#).map { String($0.1) })
+            return true
+        }
+        if let m = line.firstMatch(of: #/(?:Ending|Stopping) activity:? (\S+)/#) {
+            return ended.insert(String(m.1)).inserted
+        }
+        return false
     }
 }

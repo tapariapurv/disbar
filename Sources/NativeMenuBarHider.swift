@@ -13,6 +13,7 @@ final class NativeMenuBarHider {
     private var currentBundles: [String] = []
     private var generation: Int = 0
     private var isTemporarilyLifted = false
+    private let activities = LiveActivityMonitor()
 
     private var workspaceObservers: [NSObjectProtocol] = []
     private var clockMonitor: Any?
@@ -51,10 +52,12 @@ final class NativeMenuBarHider {
         installWorkspaceObservers()
         installClockClickMonitor()
         updateControllerPoll()
+        activities.start { [weak self] in self?.applyRestriction() }
         applyRestriction(force: true)
     }
 
     func stop() {
+        activities.stop()
         generation += 1
         isTemporarilyLifted = false
         replayingClockClick = false
@@ -88,13 +91,14 @@ final class NativeMenuBarHider {
         applyRestriction(force: true)
     }
 
+    // Watches for unapproved controllers and Clock timers.
     // ponytail: 2 s poll of a prefs read; switch to a distributed notification if one turns up.
     private var controllerPoll: Timer?
 
     private func updateControllerPoll() {
         controllerPoll?.invalidate()
         controllerPoll = nil
-        guard isEnabled, MenuBarRules.alertOnUnapproved else { return }
+        guard isEnabled else { return }
         controllerPoll = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.applyRestriction(force: false) }
         }
@@ -102,6 +106,15 @@ final class NativeMenuBarHider {
 
     private func applyRestriction(force: Bool = false) {
         guard isEnabled, !isTemporarilyLifted else { return }
+
+        // The restriction removes every Live Activity, so it can't be held while one should be visible.
+        let clockIsLive = MenuBarRules.policy(for: "com.apple.mobiletimerd") == .show && MenuBarRules.clockActivityIsLive
+        if clockIsLive || activities.hasVisibleActivity {
+            generation += 1 // discard any activation still in flight
+            DisbarNativeVisibilityInvalidate(activeAssertion)
+            activeAssertion = nil
+            return
+        }
 
         let bundles = allowedBundleIdentifiers()
         if !force, activeAssertion != nil, bundles == currentBundles {
